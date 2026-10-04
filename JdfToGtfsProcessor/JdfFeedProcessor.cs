@@ -9,6 +9,8 @@ namespace JdfToGtfsProcessor
 {
     internal class JdfFeedProcessor
     {
+        private FeedPublisher feedPublisher;
+
         private StopDatabase stopDatabase;
 
         private RouteMapping routeMapping;
@@ -30,6 +32,8 @@ namespace JdfToGtfsProcessor
 
         public void InitFeed(FeedPublisher feedPublisher)
         {
+            this.feedPublisher = feedPublisher;
+
             if (feedPublisher == FeedPublisher.KODIS)
             {
                 gtfsFeedEx.Agency.Add("ODIS", new GtfsModel.GtfsAgency()
@@ -51,6 +55,27 @@ namespace JdfToGtfsProcessor
                     StartDate = DateTime.Now.Date,
                     EndDate = DateTime.Now.Date.AddDays(30),
                     ContactEmail = "info@kodis.cz",
+                };
+            }
+            else if (feedPublisher == FeedPublisher.POVED)
+            {
+                gtfsFeedEx.Agency.Add("IDPK", new GtfsModel.GtfsAgency()
+                {
+                    Id = "IDPK",
+                    Name = "Integrovaná doprava Plzeňského kraje",
+                    Phone = "+420378035477",
+                    Timezone = "Europe/Prague",
+                    Url = "https://www.idpk.cz",
+                    Lang = "cs"
+                });
+
+                gtfsFeedEx.FeedInfo = new GtfsModel.GtfsFeedInfo()
+                {
+                    PublisherName = "POVED",
+                    PublisherUrl = "https://idpk.cz",
+                    Lang = "cs",
+                    StartDate = DateTime.Now.Date,
+                    EndDate = DateTime.Now.Date.AddDays(30),
                 };
             }
             else
@@ -79,7 +104,7 @@ namespace JdfToGtfsProcessor
             stopDatabase.CreateStopDatabase(jdfFeed.Stops.Values, feedStartDate, log);
 
             // linky
-            routeMapping.TransformJdfRoutesToGtfs(jdfFeed.Routes.Values, jdfFeed.RoutesExtendedData, gtfsFeedEx.Agency["ODIS"], jdfFeed.Agencies, jdfFeed.AlternativeAgencies, routeLog);
+            routeMapping.TransformJdfRoutesToGtfs(jdfFeed.Routes.Values, jdfFeed.RoutesExtendedData, gtfsFeedEx.Agency.First().Value, jdfFeed.Agencies, jdfFeed.AlternativeAgencies, feedPublisher, routeLog);
 
             foreach (var route in jdfFeed.Routes.Values)
             {
@@ -284,7 +309,7 @@ namespace JdfToGtfsProcessor
                 {
                     if (!stopDatabase.IgnoredStopsDueToError.Contains(stopTime.StopId))
                     {
-                        log.Log($"Zastavení {stopTime} - nenalezena GTFS zastávka {stopTime.StopId} (chybí v Zastavky.txt nebo v ZAST_ODIS.xml nebo nebyla vygenerována kvůli nějaké chybě). Ignoruji záznam.");
+                        log.Log($"Zastavení {stopTime} - nenalezena GTFS zastávka {stopTime.StopId} (chybí v Zastavky.txt nebo ve vstupních datech zastávek nebo nebyla vygenerována kvůli nějaké chybě). Ignoruji záznam.");
                     }
 
                     continue;

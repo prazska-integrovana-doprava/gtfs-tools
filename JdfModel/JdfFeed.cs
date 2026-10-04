@@ -13,6 +13,8 @@ namespace JdfModel
     {
         public Dictionary<int, Stop> Stops { get; private set; }
 
+        public Dictionary<int, List<StopPole>> StopPoles { get; private set; }
+
         public Dictionary<string, Agency> Agencies { get; private set; }
 
         public Dictionary<int, Route> Routes { get; private set; }
@@ -40,6 +42,7 @@ namespace JdfModel
             return new JdfFeed()
             {
                 Stops = DeserializeFile<Stop>(path, "zastavky.txt").ToDictionary(s => s.StopId),
+                StopPoles = DeserializeFile<StopPole>(path, "oznacniky.txt").GroupBy(s => s.StopId).ToDictionary(s => s.Key, s => s.ToList()),
                 Agencies = DeserializeFile<Agency>(path, "dopravci.txt").ToDictionary(a => a.Id),
                 Routes = DeserializeFile<Route>(path, "linky.txt").ToDictionary(r => r.RouteId),
                 RoutesExtendedData = DeserializeFile<RouteExt>(path, "linext.txt").GroupBy(r => r.RouteId).ToDictionary(r => r.Key, r => r.ToList()),
@@ -96,6 +99,7 @@ namespace JdfModel
             return new JdfFeed()
             {
                 Stops = DeserializeFileInArchive<Stop>(entries, "zastavky.txt").ToDictionary(s => s.StopId),
+                StopPoles = DeserializeFileInArchive<StopPole>(entries, "oznacniky.txt").GroupBy(s => s.StopId).ToDictionary(s => s.Key, s => s.ToList()),
                 Agencies = DeserializeFileInArchive<Agency>(entries, "dopravci.txt").ToDictionary(a => a.Id),
                 Routes = DeserializeFileInArchive<Route>(entries, "linky.txt").ToDictionary(r => r.RouteId),
                 RoutesExtendedData = DeserializeFileInArchive<RouteExt>(entries, "linext.txt").GroupBy(r => r.RouteId).ToDictionary(r => r.Key, r => r.ToList()),

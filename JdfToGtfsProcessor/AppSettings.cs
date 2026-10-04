@@ -2,6 +2,7 @@
 {
     public class AppSettings
     {
+        public string? FeedPublisher { get; set; }
         public string[]? JdfFolders { get; set; }
         public string? StopDataFile { get; set; }
         public string? LogFolder { get; set; }

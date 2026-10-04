@@ -65,7 +65,7 @@ namespace JdfToGtfsProcessor.Stops
                 {
                     if (!thisStopDataForAllPlatforms.Any())
                     {
-                        log.Log($"Zastávka {stop} nemá v databázi zastávek ZAST_ODIS.xml žádná nástupiště. Nejde tedy zjistit její stanoviště a bez toho nemůže být zařazena do GTFS, proto bude přeskočena.");
+                        log.Log($"Zastávka {stop} nemá v databázi zastávek žádná nástupiště. Nejde tedy zjistit její stanoviště a bez toho nemůže být zařazena do GTFS, proto bude přeskočena.");
                         IgnoredStopsDueToError.Add(stop.StopId);
                         continue;
                     }
@@ -105,7 +105,7 @@ namespace JdfToGtfsProcessor.Stops
                 }
                 else
                 {
-                    log.Log($"Zastávka {stop} nebyla nalezena v databázi zastávek ZAST_ODIS.xml. Bez GPS souřadnice nemůže být zařazena do GTFS, proto bude přeskočena.");
+                    log.Log($"Zastávka {stop} nebyla nalezena v databázi zastávek. Bez GPS souřadnice nemůže být zařazena do GTFS, proto bude přeskočena.");
                     IgnoredStopsDueToError.Add(stop.StopId);
                 }
             }
@@ -127,13 +127,19 @@ namespace JdfToGtfsProcessor.Stops
                 return null;
             }
 
-            var platform = stopsForCis.AllPlatforms.GetValueOrDefault(stopTime.PlatformCode);
+            var platformCode = stopTime.PlatformCode;
+            if (string.IsNullOrEmpty(platformCode) && stopTime.StopPoleId.HasValue)
+            {
+                platformCode = stopTime.StopPoleId.Value.ToString();
+            }
+
+            var platform = stopsForCis.AllPlatforms.GetValueOrDefault(platformCode);
             if (platform == null)
             {
                 if (!stopsForCis.UniversalPlatformWasUsed)
                 {
                     // chybu vypisujeme jen při prvním výskytu
-                    missingPlatformCodeLog.Log($"Zastavení {stopTime} - nenalezena GTFS zastávka (chybí stanoviště '{stopTime.PlatformCode}'). Používám obecnou zastávku {stopTime.StopId} bez stanoviště.");
+                    missingPlatformCodeLog.Log($"Zastavení {stopTime} - nenalezena GTFS zastávka (chybí stanoviště '{platformCode}'). Používám obecnou zastávku {stopTime.StopId} bez stanoviště.");
                 }
                 
                 platform = stopsForCis.UniversalPlatform;

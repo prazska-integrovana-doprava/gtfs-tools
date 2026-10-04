@@ -37,7 +37,7 @@ namespace JdfModel
         ///  - spolu s Číslem zastávky vazba do souboru Oznacniky.txt
         /// </summary>
         [CsvField("", 5, CsvFieldPostProcess.Quote)]
-        public string Unused5 { get; set; }
+        public int? StopPoleId { get; set; }
 
         /// <summary>
         /// Číslo stanoviště - nepovinné číslo (reálně string)
