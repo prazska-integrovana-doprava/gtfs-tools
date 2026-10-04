@@ -340,7 +340,7 @@ namespace TrainsEditor.GtfsExport
         private TrainTrip GetRepresentativeTrip(IEnumerable<TrainTrip> trips, Direction direction)
         {
             var tripsOfDirection = trips.Where(t => t.DirectionId == direction).ToArray();
-            if (tripsOfDirection.Length == 0)
+            if (tripsOfDirection.Length == 0 || RepresentativeTrips == null)
             {
                 return null;
             }
