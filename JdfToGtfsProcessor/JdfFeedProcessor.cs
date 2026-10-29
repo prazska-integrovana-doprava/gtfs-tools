@@ -78,6 +78,28 @@ namespace JdfToGtfsProcessor
                     EndDate = DateTime.Now.Date.AddDays(30),
                 };
             }
+            else if (feedPublisher == FeedPublisher.JIKORD)
+            {
+                gtfsFeedEx.Agency.Add("IDESKA", new GtfsModel.GtfsAgency()
+                {
+                    Id = "IDESKA",
+                    Name = "IDESKA",
+                    Phone = " +420380309021",
+                    Timezone = "Europe/Prague",
+                    Url = "https://ideska.info",
+                    Lang = "cs",
+                    Email = "info@jikord.cz"
+                });
+
+                gtfsFeedEx.FeedInfo = new GtfsModel.GtfsFeedInfo()
+                {
+                    PublisherName = "JIKORD",
+                    PublisherUrl = "https://jikord.cz",
+                    Lang = "cs",
+                    StartDate = DateTime.Now.Date,
+                    EndDate = DateTime.Now.Date.AddDays(30),
+                };
+            }
             else
             {
                 throw new ArgumentException("Unknown feed publisher " + feedPublisher);
