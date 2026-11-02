@@ -17,7 +17,7 @@ namespace StopTimetableGen.Printers
         /// <summary>
         /// Políčko pro číslo linky
         /// </summary>
-        public const string LineNumberCell = "C2";
+        public string LineNumberCell = "C2";
 
         /// <summary>
         /// Políčko s cílovou zastávkou
@@ -138,17 +138,22 @@ namespace StopTimetableGen.Printers
         public abstract DepartureSectionDescriptor[] GetDepartureSections();
 
 
-        public ExcelTemplate(string name, string templateFolder, string templateFileName)
+        public ExcelTemplate(string name, string templateFolder, string templateFileName, bool withoutSSymbol = false)
         {
             Name = name;
             TemplateFileName = Path.Combine(templateFolder, templateFileName);
+            if (withoutSSymbol)
+            {
+                Name += " (bez loga S)";
+                this.LineNumberCell = "A2";
+            }
         }
     }
 
     class A5ExcelTemplate : ExcelTemplate
     {
-        public A5ExcelTemplate(string templateFolder)
-            : base("A5", templateFolder, "ZJR_A5_vzor.xlsm")
+        public A5ExcelTemplate(string templateFolder, string templateFileName, bool withoutSSymbol = false)
+            : base("A5", templateFolder, templateFileName, withoutSSymbol)
         {
             this.RightColumn = "W";
         }
@@ -182,8 +187,8 @@ namespace StopTimetableGen.Printers
 
     class A5_2ColExcelTemplate : ExcelTemplate
     {
-        public A5_2ColExcelTemplate(string templateFolder)
-            : base("A5 - 2 sloupce", templateFolder, "ZJR_A5_2sloupce_vzor.xlsm")
+        public A5_2ColExcelTemplate(string templateFolder, string templateFileName, bool withoutSSymbol = false)
+            : base("A5 - 2 sloupce", templateFolder, templateFileName, withoutSSymbol)
         {
             this.RightColumn = "X";
         }
