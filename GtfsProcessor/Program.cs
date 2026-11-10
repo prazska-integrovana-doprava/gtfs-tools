@@ -156,9 +156,11 @@ namespace GtfsProcessor
         {
             TravelTimeAdjustment.Proceed(db);
 
+            var feedStartDate = config.IgnoreFirstDay ? db.GlobalStartDate.AddDays(1) : db.GlobalStartDate;
+
             // sem budeme postupně skládat výsledná GTFS data
             var gtfsFeedEx = new GtfsModel.Extended.Feed();
-            gtfsFeedEx.FeedInfo = CreateFeedInfoInstance(db.GlobalStartDate, db.GlobalStartDate.AddDays(db.GlobalLastDay));
+            gtfsFeedEx.FeedInfo = CreateFeedInfoInstance(feedStartDate, db.GlobalStartDate.AddDays(db.GlobalLastDay));
 
             // jeden GTFS dopravce PID, to je trivka, použijí ho pak všechny linky
             Console.WriteLine("Sestavuji agency...");
@@ -169,19 +171,19 @@ namespace GtfsProcessor
             // zároveň si uložíme mapopvání ASW zastávek na GTFS zastávky, ještě se bude hodit při konstrukci stop times
             Console.WriteLine("Sestavuji stops...");
             Dictionary<Stop, StopVariantsMapping> stopsTransformation; // pro následnou tvorbu mapování asw zastávka -> gtfs zastávka, až budeme generovat stoptimes
-            var archivedStopsDb = new ArchivedStopsDb(db.GlobalStartDate, config.TripPersistentDbFolder, Loggers.StopsArchiveLoggerInstance);
-            gtfsFeedEx.Stops = new StopsTransformation(db, log).CollectAllStopsAndStations(out stopsTransformation, archivedStopsDb).ToDictionary(s => s.GtfsId);
+            var archivedStopsDb = new ArchivedStopsDb(feedStartDate, config.TripPersistentDbFolder, Loggers.StopsArchiveLoggerInstance);
+            gtfsFeedEx.Stops = new StopsTransformation(db, log, config.IgnoreFirstDay).CollectAllStopsAndStations(out stopsTransformation, archivedStopsDb).ToDictionary(s => s.GtfsId);
 
             // GTFS linky jednoduše odpovídají číselníkovým položkám, maximálně kdyby nějaká linka měnila název, bude v GTFS dvakrát;
             // zároveň si uložíme mapování ASW linek na GTFS linky, ještě se bude hodit při konstrukci spojů
             Console.WriteLine("Sestavuji routes...");
-            var routesTransformation = new RoutesTransformation(db, log).TransformRoutesToGtfs();
+            var routesTransformation = new RoutesTransformation(db, log, config.IgnoreFirstDay).TransformRoutesToGtfs();
             gtfsFeedEx.Routes = routesTransformation.Values.ToDictionary(r => r.GtfsId);
 
             // spoje, než s nimi začneme pracovat, sloučíme tak, abychom neměli zbytečné duplicity; dále už budeme pracovat pouze
             // s MergedTripGroupy a budeme je normálně považovat za spoje, ač vznikly sloučením více (ale identických) spojů z ASW;
             Console.WriteLine("Merge spojů...");
-            var mergedTripGroups = new TripMergeOperation(db.Lines.SelectMany(l => l.AllVersions())).Perform().ToList(); // ten ToList je hodně důležitý, jinak bychom kvůli lazy vyhodnocování to zbytečně spouštěli vícekrát a ještě k tomu bychom si tím vyráběli různé instance stejného tripu
+            var mergedTripGroups = new TripMergeOperation(db.Lines.SelectMany(l => l.AllVersions()), config.IgnoreFirstDay).Perform().ToList(); // ten ToList je hodně důležitý, jinak bychom kvůli lazy vyhodnocování to zbytečně spouštěli vícekrát a ještě k tomu bychom si tím vyráběli různé instance stejného tripu
             // TODO dokud porovnáváme s původním feedem, abychom udrželi stejné pořadí spojů; pak lze smazat
             mergedTripGroups = mergedTripGroups.OrderBy(t => t.TripIds.Min()).ToList();
 
@@ -216,7 +218,7 @@ namespace GtfsProcessor
             // a použijeme při konstrukci GTFS trips k určení GTFS ID
             Console.WriteLine("Připravuji databázi trip IDs...");
             var tripPersistentIdDb = new TripIdPersistentDb(config.TripPersistentDbFolder);
-            tripPersistentIdDb.Init(db.GlobalStartDate, mergedTripGroups);
+            tripPersistentIdDb.Init(db.GlobalStartDate, feedStartDate, mergedTripGroups);
 
             // zlatý hřeb, konstrukce GTFS spojů, ze skupiny spojů sloučených do jednoho děláme vždy jeden GTFS trip,
             // k tomu využijeme mapy, které jsme si vyrobili při konstrukci zastávek, linek, kalendářů a tras,
@@ -255,7 +257,7 @@ namespace GtfsProcessor
             if (!config.TripDbAsReadOnly)
             {
                 Console.WriteLine("Ukládám databázi trip IDs...");
-                tripPersistentIdDb.SaveTripDatabase();
+                tripPersistentIdDb.SaveTripDatabase(feedStartDate);
             }
             else
             {

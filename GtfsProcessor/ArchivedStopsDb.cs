@@ -14,7 +14,7 @@ namespace GtfsProcessor
     {
         private const int NumDaysToArchive = 30;
 
-        private DateTime _globalStartDate;
+        private DateTime _feedStartDate;
         private string _stopsDbFolder;
         private ISimpleLogger _log;
 
@@ -22,9 +22,9 @@ namespace GtfsProcessor
 
         public List<ArchivedGtfsStop> ArchivedStops { get; private set; }
 
-        public ArchivedStopsDb(DateTime globalStartDate, string stopsDbFolder, ISimpleLogger log)
+        public ArchivedStopsDb(DateTime feedStartDate, string stopsDbFolder, ISimpleLogger log)
         {
-            _globalStartDate = globalStartDate;
+            _feedStartDate = feedStartDate;
             _stopsDbFolder = stopsDbFolder;
             _log = log;
             NonTemporaryStopsToBeArchived = new List<GtfsStop>();
@@ -63,7 +63,7 @@ namespace GtfsProcessor
         {
             for (int i = 0; i < 30; i++)
             {
-                var fileName = ConstructFileName(_globalStartDate.AddDays(-i));
+                var fileName = ConstructFileName(_feedStartDate.AddDays(-i));
                 if (File.Exists(fileName) && new FileInfo(fileName).Length > 0)
                 {
                     ArchivedStops = CsvFileSerializer.DeserializeFile<ArchivedGtfsStop>(fileName);
@@ -76,7 +76,7 @@ namespace GtfsProcessor
                 ArchivedStops = new List<ArchivedGtfsStop>();
             }
 
-            var toRemove = ArchivedStops.Where(s => s.ArchivedUntil < _globalStartDate).ToArray();
+            var toRemove = ArchivedStops.Where(s => s.ArchivedUntil < _feedStartDate).ToArray();
             foreach (var stop in toRemove)
             {
                 _log.Log($"Zastávka {stop} odstraněna z archivu.");
@@ -106,7 +106,7 @@ namespace GtfsProcessor
             var archiveDictionary = ArchivedStops.ToDictionary(s => s.Id);
             foreach (var stopToArchive in NonTemporaryStopsToBeArchived)
             {
-                var archiveUntil = _globalStartDate.AddDays(NumDaysToArchive);
+                var archiveUntil = _feedStartDate.AddDays(NumDaysToArchive);
                 var stopToArchiveIdBase = GetGtfsIdBase(stopToArchive);
                 if (archiveDictionary.ContainsKey(stopToArchiveIdBase) && archiveDictionary[stopToArchiveIdBase].ArchivedUntil > archiveUntil)
                 {
@@ -123,7 +123,7 @@ namespace GtfsProcessor
 
         public void SaveArchivedStops()
         {
-            var fileName = ConstructFileName(_globalStartDate);
+            var fileName = ConstructFileName(_feedStartDate);
             CsvFileSerializer.SerializeFile(fileName, ArchivedStops);
         }
 

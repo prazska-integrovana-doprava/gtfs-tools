@@ -75,6 +75,11 @@ namespace GtfsProcessor
         public string TripPersistentDbFolder { get; private set; }
 
         /// <summary>
+        /// True, pokud první den feedu má být použit pouze pro načtení nočních spojů
+        /// </summary>
+        public bool IgnoreFirstDay { get; set; }
+
+        /// <summary>
         /// Plná cesta do složky, kam mají být umístěny TXT soubory z GTFS
         /// </summary>
         public string GtfsOutputFolder { get; private set; }
@@ -185,6 +190,7 @@ namespace GtfsProcessor
             TramWaypointsFile = GetFullPath(inputFilesSection["TramWaypointsFile"]);
             BusNetworkFile = GetFullPath(inputFilesSection["BusNetworkFile"]);
             BusWaypointsFile = GetFullPath(inputFilesSection["BusWaypointsFile"]);
+            IgnoreFirstDay = ParseBool(inputFilesSection["IgnoreFirstDay"], false);
 
             var outputFilesSection = iniData.Sections["OutputFiles"];
             GtfsOutputFolder = GetFullPath(outputFilesSection["GtfsOutputFolder"]);

@@ -32,11 +32,13 @@ namespace GtfsProcessor
 
         private TheAswDatabase db;
         private ICommonLogger log;
+        private bool ignoreFirstDay;
 
-        public StopsTransformation(TheAswDatabase db, ICommonLogger log)
+        public StopsTransformation(TheAswDatabase db, ICommonLogger log, bool ignoreFirstDay)
         {
             this.db = db;
             this.log = log;
+            this.ignoreFirstDay = ignoreFirstDay;
         }
 
         /// <summary>
@@ -67,7 +69,13 @@ namespace GtfsProcessor
             // řadíme primárně podle čísla uzlu, sekundárně podle čísla sloupku a terciárně podle počátku platnosti
             // - řazení podle ID zastávky je kvůli hezkému pořadí ve výstupním souboru
             // - řazení podle počátku platnosti je kvůli hezkému pořadí i kvůli přidělování GTFS ID viz níže
-            var usedStopsAllVersionsOrdered = stopsMapping.Keys.OrderBy(s => s.ServiceAsBits.GetFirstDayOfService()).OrderBy(s => s.NodeId * 10000 + s.StopId).ToArray();
+            // - pokud je příkaz ignorovat první den, tak se záznamy platné pouze první den dají na konec
+            var usedStopsAllVersionsOrdered = (ignoreFirstDay
+                ? stopsMapping.Keys.Where(s => s.ServiceAsBits.GetLastDayOfService() > 0)
+                                   .OrderBy(s => s.ServiceAsBits.GetFirstDayOfService())
+                                   .Union(stopsMapping.Keys.Where(s => s.ServiceAsBits.GetLastDayOfService() <= 0))
+                : stopsMapping.Keys.OrderBy(s => s.ServiceAsBits.GetFirstDayOfService()))
+                .OrderBy(s => s.NodeId * 10000 + s.StopId).ToArray();
 
             // vygenerujeme si stanice (GTFS reprezentace + metadata)
             // TODO dočasně vyřazeno, protože dáváme stanice ručně 

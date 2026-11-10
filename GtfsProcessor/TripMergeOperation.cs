@@ -4,6 +4,7 @@ using AswModel.Extended;
 using GtfsProcessor.Logging;
 using System;
 using GtfsProcessor.DataClasses;
+using CommonLibrary;
 
 namespace GtfsProcessor
 {
@@ -125,10 +126,12 @@ namespace GtfsProcessor
 
         private IEnumerable<Route> allRouteVersions;
         private IMergedTripsLogger mergeLog = Loggers.MergedTripsLoggerInstance;
+        private bool ignoreFirstDay;
 
-        public TripMergeOperation(IEnumerable<Route> allRouteVersions)
+        public TripMergeOperation(IEnumerable<Route> allRouteVersions, bool ignoreFirstDay)
         {
             this.allRouteVersions = allRouteVersions;
+            this.ignoreFirstDay = ignoreFirstDay;
         }
 
         /// <summary>
@@ -139,7 +142,15 @@ namespace GtfsProcessor
         {
             foreach (var route in allRouteVersions)
             {
-                var mergedTrips = MergeTrips(route.GetAllPublicTripsFirstInBlock().ToList());
+                var trips = route.GetAllPublicTripsFirstInBlock().ToList();
+                if (ignoreFirstDay)
+                {
+                    // pokud je rozkaz ignorovat první den, tak spoje z prvního dne skipneme, ovšem s výjimkou těch, které dojíždí po 2:00
+                    // (kvůli nim to celé děláme)
+                    trips.RemoveAll(t => t.ServiceAsBits.GetLastDayOfService() == 0 && t.LastPublicTripInBlock.StopTimesPublicPart.Last().ArrivalTime < new Time(26, 0, 0));
+                }
+
+                var mergedTrips = MergeTrips(trips);
                 foreach (var trip in mergedTrips)
                 {
                     // merge funguje nad prvními spoji v blocku a také vrací jen první spoje v blocku (merguje celý blok), musíme vrátit i ty následné
