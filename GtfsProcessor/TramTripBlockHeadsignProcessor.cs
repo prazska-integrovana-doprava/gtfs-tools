@@ -143,6 +143,7 @@ namespace GtfsProcessor
         {
             if (!first.ServiceAsBits.Equals(second.ServiceAsBits) || first.LineType != second.LineType)
             {
+                first.NextPublicTripInBlock = null;
                 log.Log(LogMessageType.ERROR_TRIP_BLOCK_INCOMPATIBLE, $"Spojování dvou tripů {first} a {second} do jednoho není možné, protože mají odlišné kalendáře. Druhý bude smazán.");
                 return first;
             }

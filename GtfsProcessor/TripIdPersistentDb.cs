@@ -398,10 +398,10 @@ namespace GtfsProcessor
         /// <param name="globalStartDate">Počátek dat spojů</param>
         /// <param name="feedStartDate">Počátek feedu (může být o den vyšší než <paramref name="globalStartDate"/>, pokud je nastaveno ignorování spojů z prvního dne</param>
         /// <param name="trips">Seznam tripů, kterým chceme přiřadit ID</param>
-        public void Init(DateTime globalStartDate, DateTime feedStartDate, IEnumerable<MergedTripGroup> trips)
+        public void Init(DateTime globalStartDate, IEnumerable<MergedTripGroup> trips)
         {
             this.globalStartDate = globalStartDate;
-            tripDb = LoadTripDatabase(feedStartDate);
+            tripDb = LoadTripDatabase(globalStartDate);
             tripsToIdMapping = new Dictionary<MergedTripGroup, TripDataDateRecord>();
             
             foreach (var trip in trips.OrderBy(t => t.ServiceAsBits.GetFirstDayOfService()))
@@ -435,12 +435,12 @@ namespace GtfsProcessor
         /// <summary>
         /// Uloží databázi spojů
         /// </summary>
-        public void SaveTripDatabase(DateTime feedStartDate)
+        public void SaveTripDatabase(DateTime globalStartDate)
         {
-            var fileName = ConstructFileName(feedStartDate);
+            var fileName = ConstructFileName(globalStartDate);
             using (var stream = new StreamWriter(fileName))
             {
-                tripDb.Filter(feedStartDate);
+                tripDb.Filter(globalStartDate);
                 tripDb.SaveTo(stream);
             }
         }

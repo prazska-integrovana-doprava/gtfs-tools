@@ -63,6 +63,12 @@ namespace GtfsProcessor
         {
             foreach (var run in Runs)
             {
+                if (calendarToRunAssignment[run] == null)
+                {
+                    // kalendář nebyl vygenerován (asi byl prázdný), oběh nepotřebujeme a ignorujeme
+                    continue;
+                }
+
                 foreach (var tripAndNumber in run.TripsAndNumbers)
                 {
                     yield return new GtfsModel.RunTrip()

@@ -229,6 +229,9 @@ namespace StopProcessor
                         // NOTE: v XML budou všechny zastávky, které se vyskytují v GTFS feedu (tedy i ty platné za více než 3 dny - tyto pouze nebudou mít vyplněné linky)
                         // (takto se to načítá ve fázi 2 výše)
 
+                    if (gtfsCalendar.EndDate < DateTime.Now.Date)
+                        continue; // spoj je z předchozího dne, už ho nebudeme počítat
+
                     var gtfsRoute = routes[gtfsTrip.RouteId];
                     var lineNumber = ParseId(gtfsRoute.Id, 'L');
                     if (lineNumber == 0)

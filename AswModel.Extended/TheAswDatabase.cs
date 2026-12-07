@@ -78,11 +78,11 @@ namespace AswModel.Extended
         /// </summary>
         public List<AswSingleFileFeed> FeedFiles { get; private set; }
         
-        public TheAswDatabase()
+        public TheAswDatabase(bool preferSecondDay)
         {
-            Stops = new StopDatabase();
-            Lines = new LineDatabase();
-            ShapeFragments = new ShapeFragmentCollection();
+            Stops = new StopDatabase(preferSecondDay);
+            Lines = new LineDatabase(preferSecondDay);
+            ShapeFragments = new ShapeFragmentCollection(preferSecondDay);
             VehicleTypeIsWheelchairAccessible = new Dictionary<int, bool>();
             TariffSystems = new Dictionary<int, string>();
             Agencies = new Dictionary<int, AswAgency>();
@@ -110,9 +110,10 @@ namespace AswModel.Extended
         /// Sestaví databázi z ASW XML souborů.
         /// </summary>
         /// <param name="processNonpublicTrips">True, pokud mají být načteny a zpracovány též neveřejné a manipulační spoje.</param>
+        /// <param name="preferSecondDay">True, pokud při hledání objektů se má preferovat až druhý den (typicky protože první bereme jen pro poslední noční spoje)</param>
         /// <param name="fileNames">XML soubory s daty</param>
         /// <returns>Načtená databáze</returns>
-        public static TheAswDatabase Construct(bool processNonpublicTrips, params string[] fileNames)
+        public static TheAswDatabase Construct(bool processNonpublicTrips, bool preferSecondDay, params string[] fileNames)
         {
             var aswXmlFiles = new Tuple<string, DavkaJR>[fileNames.Length];
             for (int i = 0; i < fileNames.Length; i++)
@@ -120,7 +121,7 @@ namespace AswModel.Extended
                 aswXmlFiles[i] = new Tuple<string, DavkaJR>(fileNames[i], AswXmlSerializer.Deserialize(fileNames[i]));
             }
 
-            return Construct(processNonpublicTrips, aswXmlFiles);
+            return Construct(processNonpublicTrips, preferSecondDay, aswXmlFiles);
         }
 
         /// <summary>
@@ -131,11 +132,12 @@ namespace AswModel.Extended
         /// přičemž nesmí být roztrženy oběhy. Duplicitní záznamy číselníkových položek (linky, zastávky atd.) budou sloučeny
         /// </summary>
         /// <param name="processNonpublicTrips">True, pokud mají být načteny a zpracovány též neveřejné a manipulační spoje.</param>
+        /// <param name="preferSecondDay">True, pokud při hledání objektů se má preferovat až druhý den (typicky protože první bereme jen pro poslední noční spoje)</param>
         /// <param name="aswXmlFiles">Načtené XML soubory (lze načíst pomocí <see cref="AswXmlSerializer.Deserialize(string)"/>).</param>
         /// <returns>Načtená databáze</returns>
-        public static TheAswDatabase Construct(bool processNonpublicTrips, params Tuple<string, DavkaJR>[] aswXmlFiles)
+        public static TheAswDatabase Construct(bool processNonpublicTrips, bool preferSecondDay, params Tuple<string, DavkaJR>[] aswXmlFiles)
         {
-            var resultDb = new TheAswDatabase();
+            var resultDb = new TheAswDatabase(preferSecondDay);
             var processor = new XmlConnectionsProcessor();
             foreach (var file in aswXmlFiles)
             {

@@ -23,14 +23,17 @@ namespace AswModel.Extended
         // řazeno podle prvního dne platnosti
         private SortedList<RelativeDate, T> versions;
 
+        // pokud se při vybírání verze mají preferovat verze až od druhého dne dál (např. protože první den je jen pro poslední noční spoje)
+        private bool preferSecondDay;
+
         /// <summary>
         /// Vytvoří novou instanci s novým záznamem (pokud se vytvoření nezdaří, vrátí null).
         /// </summary>
         /// <param name="initVersion">Iniciální verze</param>
         /// <returns>Objekt s iniciální verzí nebo null</returns>
-        public static VersionedItemByBitmap<T> Construct(T initVersion)
+        public static VersionedItemByBitmap<T> Construct(T initVersion, bool preferSecondDay)
         {
-            var result = new VersionedItemByBitmap<T>();
+            var result = new VersionedItemByBitmap<T>(preferSecondDay);
             if (result.AddVersion(initVersion))
             {
                 return result;
@@ -41,9 +44,10 @@ namespace AswModel.Extended
             }
         }
 
-        protected VersionedItemByBitmap()
+        protected VersionedItemByBitmap(bool preferSecondDay)
         {
             versions = new SortedList<RelativeDate, T>();
+            this.preferSecondDay = preferSecondDay;
         }
 
         /// <summary>
@@ -132,6 +136,18 @@ namespace AswModel.Extended
         /// <returns>True, pokud záznam odpovídá platností bitmapy, false, pokud byl pouze odvozen.</returns>
         public bool FindByServiceDaysTolerant(ServiceDaysBitmap bitmap, out T result)
         {
+            if (preferSecondDay)
+            {
+                // pokud preferujeme verze až od 2. dne, tak zkusíme matchovat podle toho
+                // netýká se to však případů, kdy bitmapa obsahuje výhradně první den, pak to tak necháme
+                bitmap = new ServiceDaysBitmap(bitmap);
+                bitmap[0] = false;
+                if (bitmap.IsEmpty)
+                {
+                    bitmap[1] = true;
+                }
+            }
+
             result = FindByServiceDays(bitmap);
             if (result != null)
             {

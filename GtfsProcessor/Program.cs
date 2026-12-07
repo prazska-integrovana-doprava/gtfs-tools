@@ -86,7 +86,7 @@ namespace GtfsProcessor
 
                 // načtené XML soubory postupně zapracujeme do databáze ASW (AswModel.Extended)
                 Console.WriteLine("Zpracovávám ASW data...");
-                var db = TheAswDatabase.Construct(config.ProcessNonpublicTrips, aswXmlFileData.ToArray());
+                var db = TheAswDatabase.Construct(config.ProcessNonpublicTrips, config.IgnoreFirstDay, aswXmlFileData.ToArray());
                 aswXmlFileData = null; // lze collectovat
 
                 // ověření, že jsme načetli dost dat (tj. že v nějakém souboru nechybí podstatná část obsahu/není prázdný)
@@ -195,14 +195,15 @@ namespace GtfsProcessor
             // zároveň si uložíme mapování spojů na jejich kalendáře, bude se nám hodit při konstrukci spojů
             Console.WriteLine("Sestavuji kalendáře spojů...");
             Dictionary<MergedTripGroup, GtfsModel.Extended.CalendarRecord> calendarToTripAssignment;
-            var calendarGenerator = new CalendarGenerator(db.GlobalStartDate);
+            var calendarGenerator = new CalendarGenerator(db.GlobalStartDate, config.IgnoreFirstDay);
             gtfsFeedEx.Calendar = calendarGenerator.GenerateCalendarsForTrips(mergedTripGroups, out calendarToTripAssignment).ToDictionary(cal => cal.GtfsId, cal => (GtfsModel.Extended.BaseCalendarRecord)cal);
 
             // může se stát, že oběhy mají ještě nějaké kalendáře, které neznáme, tak si je dovygenerujeme a zároveň přiřadíme
             Console.WriteLine("Sestavuji kalendáře oběhů...");
             var runsProcessor = new RunsTransformation(mergedTripGroups);
             Dictionary<MergedRun, GtfsModel.Extended.CalendarRecord> calendarToRunAssignment;
-            gtfsFeedEx.Calendar.AddRange(calendarGenerator.GenerateCalendarsForRuns(runsProcessor.Runs, out calendarToRunAssignment).ToDictionary(cal => cal.GtfsId, cal => (GtfsModel.Extended.BaseCalendarRecord)cal));
+            gtfsFeedEx.Calendar.AddRange(calendarGenerator.GenerateCalendarsForRuns(runsProcessor.Runs, out calendarToRunAssignment)
+                .ToDictionary(cal => cal.GtfsId, cal => (GtfsModel.Extended.BaseCalendarRecord)cal));
 
             // vyrobíme GTFS trasy spojům tak, že spoje se stejnou posloupností zastávek a variant tras budou sdílet stejnou trasu;
             // zároveň si uložíme mapování spojů na trasy a použijeme ho při konstrukci GTFS tripů
@@ -210,7 +211,7 @@ namespace GtfsProcessor
             Dictionary<MergedTripGroup, ShapeEx> shapeToTripAssignment;
             gtfsFeedEx.Shapes = new ShapeGenerator().GenerateAndAssignShapes(
                 mergedTripGroups.Where(t => t.TrafficType != AswTrafficType.Metro && t.TrafficType != AswTrafficType.Tram 
-                && (t.TrafficType != AswTrafficType.Bus || string.IsNullOrEmpty(config.BusNetworkFile))),
+                && ((t.TrafficType != AswTrafficType.Bus && t.TrafficType != AswTrafficType.Trolleybus) || string.IsNullOrEmpty(config.BusNetworkFile))),
                 out shapeToTripAssignment, log).ToDictionary(sh => sh.Id);
 
             // protože spoje mají IDčka v ASW víceméně náhodná (každý den jiná) a protože chceme, aby byly IDčka spojů pokud možno
@@ -218,7 +219,7 @@ namespace GtfsProcessor
             // a použijeme při konstrukci GTFS trips k určení GTFS ID
             Console.WriteLine("Připravuji databázi trip IDs...");
             var tripPersistentIdDb = new TripIdPersistentDb(config.TripPersistentDbFolder);
-            tripPersistentIdDb.Init(db.GlobalStartDate, feedStartDate, mergedTripGroups);
+            tripPersistentIdDb.Init(db.GlobalStartDate, mergedTripGroups);
 
             // zlatý hřeb, konstrukce GTFS spojů, ze skupiny spojů sloučených do jednoho děláme vždy jeden GTFS trip,
             // k tomu využijeme mapy, které jsme si vyrobili při konstrukci zastávek, linek, kalendářů a tras,
@@ -246,18 +247,18 @@ namespace GtfsProcessor
 
             // dodělání shapů metru
             Console.WriteLine("Konstruuji trasy metra a tramvají...");
-            ConstructShapesFromNetwork(config.MetroNetworkFile, null, GtfsModel.Enumerations.TrafficType.Metro, gtfsFeedEx);
-            ConstructShapesFromNetwork(config.TramNetworkFile, config.TramWaypointsFile, GtfsModel.Enumerations.TrafficType.Tram, gtfsFeedEx);
+            ConstructShapesFromNetwork(config.MetroNetworkFile, config.MetroWaypointsFile, gtfsFeedEx, GtfsModel.Enumerations.TrafficType.Metro);
+            ConstructShapesFromNetwork(config.TramNetworkFile, config.TramWaypointsFile, gtfsFeedEx, GtfsModel.Enumerations.TrafficType.Tram);
             if (!string.IsNullOrEmpty(config.BusNetworkFile))
             {
                 Console.WriteLine("..a autobusů...");
-                ConstructShapesFromNetwork(config.BusNetworkFile, config.BusWaypointsFile, GtfsModel.Enumerations.TrafficType.Bus, gtfsFeedEx);
+                ConstructShapesFromNetwork(config.BusNetworkFile, config.BusWaypointsFile, gtfsFeedEx, GtfsModel.Enumerations.TrafficType.Bus, GtfsModel.Enumerations.TrafficType.Trolleybus);
             }
 
             if (!config.TripDbAsReadOnly)
             {
                 Console.WriteLine("Ukládám databázi trip IDs...");
-                tripPersistentIdDb.SaveTripDatabase(feedStartDate);
+                tripPersistentIdDb.SaveTripDatabase(db.GlobalStartDate);
             }
             else
             {
@@ -356,9 +357,9 @@ namespace GtfsProcessor
             GtfsFeedSerializer.SerializeFeed(config.GtfsOutputFolder, gtfsFeed);
         }
 
-        private static void ConstructShapesFromNetwork(string networkFileName, string waypointsFileName, GtfsModel.Enumerations.TrafficType trafficType, GtfsModel.Extended.Feed gtfsFeedEx)
+        private static void ConstructShapesFromNetwork(string networkFileName, string waypointsFileName, GtfsModel.Extended.Feed gtfsFeedEx, params GtfsModel.Enumerations.TrafficType[] trafficType)
         {
-            var trips = gtfsFeedEx.Trips.Values.Where(t => t.Route.Type == trafficType).ToList();
+            var trips = gtfsFeedEx.Trips.Values.Where(t => trafficType.Contains(t.Route.Type)).ToList();
             var stops = trips.SelectMany(t => t.StopTimes).Select(st => st.Stop).Distinct().ToList();
             var shapeDb = ShapeDatabase.Create(networkFileName, stops, log, waypointsFileName);
             shapeDb.ProcessTrips(trips);

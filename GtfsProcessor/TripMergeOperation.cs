@@ -147,7 +147,20 @@ namespace GtfsProcessor
                 {
                     // pokud je rozkaz ignorovat první den, tak spoje z prvního dne skipneme, ovšem s výjimkou těch, které dojíždí po 2:00
                     // (kvůli nim to celé děláme)
-                    trips.RemoveAll(t => t.ServiceAsBits.GetLastDayOfService() == 0 && t.LastPublicTripInBlock.StopTimesPublicPart.Last().ArrivalTime < new Time(26, 0, 0));
+                    foreach (var trip in trips)
+                    {
+                        if (trip.LastPublicTripInBlock.StopTimesPublicPart.Last().ArrivalTime < new Time(26, 0, 0))
+                        {
+                            var t = trip;
+                            while (t != null)
+                            {
+                                t.ServiceAsBits[0] = false;
+                                t = t.NextTripInBlock;
+                            }
+                        }
+                    }
+
+                    trips.RemoveAll(t => t.ServiceAsBits.IsEmpty);
                 }
 
                 var mergedTrips = MergeTrips(trips);
@@ -201,6 +214,7 @@ namespace GtfsProcessor
                     }
                 }
 
+                mergedTrip.AdjustReferenceTrip(ignoreFirstDay);
                 yield return mergedTrip;
             }
         }

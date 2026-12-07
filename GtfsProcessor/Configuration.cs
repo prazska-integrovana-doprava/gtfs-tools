@@ -50,6 +50,11 @@ namespace GtfsProcessor
         public string MetroNetworkFile { get; private set; }
 
         /// <summary>
+        /// XML soubor s waypointy pro trasy metra
+        /// </summary>
+        public string MetroWaypointsFile { get; private set; }
+
+        /// <summary>
         /// CSV soubor s trasami tramvají
         /// </summary>
         public string TramNetworkFile { get; private set; }
@@ -186,6 +191,7 @@ namespace GtfsProcessor
             FareRulesFileName = GetFullPath(inputFilesSection["FareRulesFileName"]);
             TrainGtfsFolder = GetFullPath(inputFilesSection["TrainGtfsFolder"]);
             MetroNetworkFile = GetFullPath(inputFilesSection["MetroNetworkFile"]);
+            MetroWaypointsFile = GetFullPath(inputFilesSection["MetroWaypointsFile"]);
             TramNetworkFile = GetFullPath(inputFilesSection["TramNetworkFile"]);
             TramWaypointsFile = GetFullPath(inputFilesSection["TramWaypointsFile"]);
             BusNetworkFile = GetFullPath(inputFilesSection["BusNetworkFile"]);
