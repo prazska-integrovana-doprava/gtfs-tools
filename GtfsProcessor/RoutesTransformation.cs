@@ -38,7 +38,8 @@ namespace GtfsProcessor
                 bool firstVersion = true;
                 foreach (var routeVersion in routeAllVersions.AllVersions())
                 {
-                    if (!routeVersion.PublicTrips.Any())
+                    // spoje s prázdnou bitmapou jsou spoje prvního dne vyřazené kvůli ignoreFirstDay, do feedu nepůjdou
+                    if (!routeVersion.PublicTrips.Any(t => !t.ServiceAsBits.IsEmpty))
                     {
                         log.Log(LogMessageType.INFO_ROUTE_NO_TRIPS, $"TrafficTypeSetterOperation: Linka {routeVersion} v {routeVersion.ServiceAsBits} nemá žádné spoje, bude ignorována.");
                         continue;

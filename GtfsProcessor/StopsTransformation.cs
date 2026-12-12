@@ -56,6 +56,11 @@ namespace GtfsProcessor
             stopsMapping = new Dictionary<Stop, StopVariantsMapping>();
             foreach (var trip in db.GetAllPublicTrips())
             {
+                // spoje s prázdnou bitmapou jsou spoje prvního dne vyřazené kvůli ignoreFirstDay, do feedu nepůjdou
+                if (trip.ServiceAsBits.IsEmpty)
+                    continue;
+
+
                 foreach (var stopTime in trip.PublicStopTimes)
                 {
                     stopsMapping.GetValueAndAddIfMissing(stopTime.Stop, new StopVariantsMapping()).UsedVariants.Add(trip.LineType);

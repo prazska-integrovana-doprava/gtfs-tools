@@ -138,6 +138,33 @@ namespace GtfsProcessor
         /// Porovná spoje v rámci linek a vrátí je sloučené po skupinách <see cref="MergedTripGroup"/>.
         /// </summary>
         /// <returns></returns>
+        /// <summary>
+        /// Pro režim ignorování prvního dne: odebere všem spojům první den z bitmapy, s výjimkou oběhů, které dojíždí po 2:00 (kvůli nim
+        /// první den vůbec načítáme). Spoje, které jedou jen první den, tak budou mít prázdnou bitmapu.
+        ///
+        /// Musí proběhnout před sestavením zastávek a linek, aby se do feedu nedostaly verze zastávek/linek, které využívají jen
+        /// spoje z prvního dne, jež do feedu nakonec nepůjdou.
+        /// </summary>
+        /// <param name="allRouteVersions">Všechny verze všech linek</param>
+        public static void RemoveFirstDayExceptNightTrips(IEnumerable<Route> allRouteVersions)
+        {
+            foreach (var route in allRouteVersions)
+            {
+                foreach (var trip in route.GetAllPublicTripsFirstInBlock())
+                {
+                    if (trip.LastPublicTripInBlock.StopTimesPublicPart.Last().ArrivalTime < new Time(26, 0, 0))
+                    {
+                        var t = trip;
+                        while (t != null)
+                        {
+                            t.ServiceAsBits[0] = false;
+                            t = t.NextTripInBlock;
+                        }
+                    }
+                }
+            }
+        }
+
         public IEnumerable<MergedTripGroup> Perform()
         {
             foreach (var route in allRouteVersions)
@@ -145,21 +172,8 @@ namespace GtfsProcessor
                 var trips = route.GetAllPublicTripsFirstInBlock().ToList();
                 if (ignoreFirstDay)
                 {
-                    // pokud je rozkaz ignorovat první den, tak spoje z prvního dne skipneme, ovšem s výjimkou těch, které dojíždí po 2:00
-                    // (kvůli nim to celé děláme)
-                    foreach (var trip in trips)
-                    {
-                        if (trip.LastPublicTripInBlock.StopTimesPublicPart.Last().ArrivalTime < new Time(26, 0, 0))
-                        {
-                            var t = trip;
-                            while (t != null)
-                            {
-                                t.ServiceAsBits[0] = false;
-                                t = t.NextTripInBlock;
-                            }
-                        }
-                    }
-
+                    // spojům, které první den nejedou jako noční, už první den odebrala metoda RemoveFirstDayExceptNightTrips,
+                    // spoje jedoucí jen první den tedy mají prázdnou bitmapu a zahodíme je
                     trips.RemoveAll(t => t.ServiceAsBits.IsEmpty);
                 }
 

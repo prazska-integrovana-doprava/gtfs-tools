@@ -158,6 +158,13 @@ namespace GtfsProcessor
 
             var feedStartDate = config.IgnoreFirstDay ? db.GlobalStartDate.AddDays(1) : db.GlobalStartDate;
 
+            if (config.IgnoreFirstDay)
+            {
+                // spoje z prvního dne (kromě nočních) vyřadíme hned na začátku, aby se nepromítly do zastávek ani linek
+                Console.WriteLine("Vyřazuji spoje prvního dne...");
+                TripMergeOperation.RemoveFirstDayExceptNightTrips(db.Lines.SelectMany(l => l.AllVersions()));
+            }
+
             // sem budeme postupně skládat výsledná GTFS data
             var gtfsFeedEx = new GtfsModel.Extended.Feed();
             gtfsFeedEx.FeedInfo = CreateFeedInfoInstance(feedStartDate, db.GlobalStartDate.AddDays(db.GlobalLastDay));
