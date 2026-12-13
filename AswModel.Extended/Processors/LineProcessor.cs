@@ -3,6 +3,7 @@ using CommonLibrary;
 using CommonLibrary.DotNet48;
 using GtfsLogging;
 using JR_XML_EXP;
+using System.Linq;
 
 namespace AswModel.Extended.Processors
 {
@@ -62,6 +63,36 @@ namespace AswModel.Extended.Processors
                         Agency = agency,
                         CisLineNumber = cisNumber,
                     });
+                }
+            }
+            else
+            {
+                // záznam nebyl přidán kvůli překryvu s jinou verzí (typicky jiný dopravce na lince) a žádná verze nepokrývá celou jeho platnost;
+                // dopravce s licenčním číslem přidáme ke všem verzím, se kterými se překrývá, jinak by spoje tohoto dopravce neměly licenční číslo
+                // TODO: tohle je jen záplata. Výsledek celého načítání linek závisí na pořadí záznamů (i napříč soubory): záznam, který není podmnožinou
+                // existující verze, se zahodí (viz VersionedItemByBitmap.AddOrMergeVersion) a dopravci se pak dohledávají dodatečně. Při předělávání by bylo
+                // lepší držet dopravce/licenční čísla linky s vlastní platností nezávisle na verzích linky (název, typ, ...) a spoji je přiřazovat podle
+                // dopravce a dní platnosti, místo aby se dopravci "přilepovali" k verzím linky.
+                var agency = db.Agencies.GetValueOrDefault(xmlLine.CDopravce);
+                if (agency == null)
+                {
+                    dataLog.Log(LogMessageType.ERROR_MISSING_AGENCY, $"Dopravce {xmlLine.CDopravce} v databázi chybí, přestože je referencován linkou {routeRecord.LineNumber}");
+                    return;
+                }
+
+                foreach (var overlappingVersion in routeAllVersions.FindByAnyServiceDay(serviceAsBits))
+                {
+                    foreach (var cisNumber in xmlLine.LicCislo)
+                    {
+                        if (!overlappingVersion.RouteAgencies.Any(ra => ra.Agency == agency && ra.CisLineNumber == cisNumber))
+                        {
+                            overlappingVersion.RouteAgencies.Add(new RouteAgency()
+                            {
+                                Agency = agency,
+                                CisLineNumber = cisNumber,
+                            });
+                        }
+                    }
                 }
             }
         }
