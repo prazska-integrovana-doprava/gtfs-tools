@@ -211,9 +211,13 @@ namespace TrainsEditor.CommonLogic
                 location.IsInPublicPart(prevLocation) &&
                 (
                     ContainsAcitivity(location, TrainActivity.StopsForBoardingAndUnboarding) 
-                    || ContainsAcitivity(location, TrainActivity.StopsForLessThanHalfMinuteActivityCode)
-                    || (arrivalTime != null && departureTime != null && departureTime > arrivalTime)
-                    || isFirstOrLastStation
+                    || ContainsAcitivity(location, TrainActivity.StopsForLessThanHalfMinuteActivityCode) // zpětná kompatibilita, dneska už se asi nepoužívá
+                    || ContainsAcitivity(location, TrainActivity.StopsForBoardingOnlyActivityCode)
+                    || ContainsAcitivity(location, TrainActivity.StopsForUnboardingOnlyActivityCode)
+                    || ContainsAcitivity(location, TrainActivity.RequestStopActivityCode)
+                    || ContainsAcitivity(location, TrainActivity.DepartureEqualsToArrivalTimeCode)
+//                    || (arrivalTime != null && departureTime != null && departureTime > arrivalTime) // bylo dřív, když občas chyběla některá z aktivit výše
+//                    || isFirstOrLastStation
                 )
                 && !ContainsAcitivity(location, TrainActivity.StopsOnlyForTrafficReasonsActivityCode)
                 && !ContainsAcitivity(location, TrainActivity.StopsAfterDeclaration)
