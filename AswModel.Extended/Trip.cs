@@ -164,6 +164,34 @@ namespace AswModel.Extended
         }
 
         /// <summary>
+        /// Vrací poslední spoj v celé sekvenci
+        /// </summary>
+        public Trip LastTripInBlock
+        {
+            get
+            {
+                var iterator = this;
+                while (iterator.NextTripInBlock != null)
+                    iterator = iterator.NextTripInBlock;
+                return iterator;
+            }
+        }
+
+        /// <summary>
+        /// Vrací poslední veřejný spoj v celé sekvenci. Může být null, pokud je celá sekvence neveřejná.
+        /// </summary>
+        public Trip LastPublicTripInBlock
+        {
+            get
+            {
+                var iterator = LastTripInBlock;
+                while (iterator != null && !iterator.IsPublic)
+                    iterator = iterator.PreviousTripInBlock;
+                return iterator;
+            }
+        }
+
+        /// <summary>
         /// Výlukový spoj (bere se z ASW)
         /// </summary>
         public bool IsDiverted { get; set; }

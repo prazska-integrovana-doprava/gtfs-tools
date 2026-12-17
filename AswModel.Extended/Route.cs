@@ -109,7 +109,7 @@ namespace AswModel.Extended
         {
             if (PublicTrips.Any())
             {
-                TrafficType = PublicTrips.First().TrafficType;
+                TrafficType = PublicTrips.GroupBy(t => t.TrafficType).OrderByDescending(g => g.Count()).First().Key;
 
                 foreach (var trip in PublicTrips)
                 {

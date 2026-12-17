@@ -1,0 +1,8 @@
+﻿{
+	"FeedPublisher": "KODIS",
+	"JdfFolders": ["c:\\temp\\jrspoje\\jdf_odis"],
+	"StopDataFile": "c:\\temp\\jrspoje\\jdf_odis\\ZAST_ODIS.xml",
+	"LogFolder": "c:\\temp\\jrspoje\\log", 
+	"OutputFolder": "c:\\temp\\jrspoje\\gtfs_output",
+	"BusToBusTransfersFile": "c:\\temp\\jrspoje\\jdf_odis\\navaznosti_BUS_BUS.xml",
+}

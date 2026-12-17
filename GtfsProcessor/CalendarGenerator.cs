@@ -68,16 +68,19 @@ namespace GtfsProcessor
         private ICommonLogger log = Loggers.CommonLoggerInstance;
         private ISimpleLogger calendarLog = Loggers.CalendarLoggerInstance;
 
+        private bool ignoreFirstDay;
+
         // indexuju sám sebe, abych se mohl vyzvednout
         private Dictionary<CalendarRecord, CalendarRecord> records;
 
         // uložení přiřazení kalendářů tripům (je potřeba při konstrukci kalendářů oběhů)
         private Dictionary<MergedTripGroup, CalendarRecord> calendarToTripAssignment;
 
-        public CalendarGenerator(DateTime globalStartDate)
+        public CalendarGenerator(DateTime globalStartDate, bool ignoreFirstDay)
         {
             GlobalStartDate = globalStartDate;
             idManager = new CalendarIdManager();
+            this.ignoreFirstDay = ignoreFirstDay;
             records = new Dictionary<CalendarRecord, CalendarRecord>(new CalendarComparer());
         }
 
@@ -126,6 +129,20 @@ namespace GtfsProcessor
 
             foreach (var run in runs)
             {
+                if (ignoreFirstDay && run.TripsAndNumbers.All(t => !t.TripData.ServiceAsBits[0]))
+                {
+                    // pokud oběh neobsahuje žádný spoj jedoucí první den a první den používáme pouze pro noční spoje (flag ignoreFirstDay), nastavíme tak i oběh
+                    // výjimkou je, pokud oběh platí výhradně první den, pak ho musíme nechat
+                    run.ServiceBitmap[0] = false;
+                }
+
+                if (run.ServiceBitmap.IsEmpty)
+                {
+                    calendarLog.Log($"Oběh {run} má prázdnou bitmapu (může být legitimní, pokud jede pouze první den a ten ignorujeme). Nastavuji null kalendář a do výstupu nebude uveden.");
+                    calendarToRunAssignment.Add(run, null);
+                    continue;
+                }
+
                 // zkusíme najít spoj se stejným kalendářem a použít ho
                 foreach (var tripAndNumber in run.TripsAndNumbers)
                 {
@@ -162,7 +179,7 @@ namespace GtfsProcessor
                 }
             }
 
-            var onlyNewCalendars = calendarToRunAssignment.Values.Distinct().Except(calendarToTripAssignment.Values);
+            var onlyNewCalendars = calendarToRunAssignment.Values.Where(c => c != null).Distinct().Except(calendarToTripAssignment.Values);
             return onlyNewCalendars;
         }
 
@@ -208,10 +225,15 @@ namespace GtfsProcessor
             var graphs = allTrips.Select(sr => sr.Graph).Distinct().ToArray();
             var graphServiceBits = allTrips.Select(sr => sr.Graph.ValidityRange.Union(sr.ServiceAsBits)).ToArray(); // union na konci zajistí, že vždy když jede spoj, platí i grafikon
             var graphServiceUnion = ServiceDaysBitmap.Union(graphServiceBits);
+            if (ignoreFirstDay && !serviceBitmap[0])
+            {
+                // pokud první den používáme jen na noční spoje, pak nás první den jízdy zajímá jedině v případě, že ten spoj ten první den jede, jinak by generoval zavádějící kalendáře
+                graphServiceUnion[0] = false;
+            }
 
             var resultCalendar = new CalendarRecord()
             {
-                StartDate = graphServiceUnion.GetFirstDayOfService().AsDateTime(GlobalStartDate), //začátek bereme dle skutečnosti, protože minulost nás nezajímá
+                StartDate = graphServiceUnion.GetFirstDayOfService().AsDateTime(GlobalStartDate), //začátek bereme dle grafů, protože nás zajímá, jestli spoj jel i v minulosti (např. při konstrukci zastávek a projíždějících linek, když nějaká linka projíždí jen o víkendu)
                 EndDate = graphServiceUnion.GetLastDayOfService().AsDateTime(GlobalStartDate), // konec bereme dle grafů, protože chceme predikovat, že spoj v budoucnu ještě pojede
             };
 

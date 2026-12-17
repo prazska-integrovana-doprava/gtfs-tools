@@ -20,7 +20,7 @@ namespace GtfsProcessor.DataClasses
         /// <summary>
         /// Jeden spoj je zvolen jako "hlavní". Vždy existuje.
         /// </summary>
-        public Trip ReferenceTrip { get { return AllTrips.First(); } }
+        public Trip ReferenceTrip { get; private set; }
         
         /// <summary>
         /// ID spoje z exportu, který měl tento kalendář. Jsou unikátní pouze v rámci svých souborů (viz <see cref="Trip.TripId"/>)
@@ -152,12 +152,31 @@ namespace GtfsProcessor.DataClasses
         }
         
 
-        public MergedTripGroup(Trip referenceTrip)
+        public MergedTripGroup(Trip firstTrip)
         {
-            AllTrips = new List<Trip>() { referenceTrip };
-            LineType = ReferenceTrip.LineType;
-            StopTimes = ReferenceTrip.StopTimesPublicPart;
-            IsExceptional = referenceTrip.TripType != TripOperationType.Regular;
+            AllTrips = new List<Trip>() { firstTrip };
+            ReferenceTrip = firstTrip;
+            LineType = firstTrip.LineType;
+            StopTimes = firstTrip.StopTimesPublicPart;
+            IsExceptional = firstTrip.TripType != TripOperationType.Regular;
+        }
+
+        /// <summary>
+        /// Nastaví <see cref="ReferenceTrip"/>.
+        /// Pokud není nastaveno <paramref name="ignoreFirstDay">, ponechá první spoj. Pokud je nastaveno, pokusí se najít spoj, který platí i druhý den.
+        /// TODO: celé se to dělá jen kvůli vehicle_type v souboru obehy.csv, které se bere podle referenceTripu, takže by to možná chtělo vyřešit líp
+        /// </summary>
+        /// <param name="ignoreFirstDay">Pokud první den slouží jen pro první spoje, snažíme se řídit až druhým dnem</param>
+        public void AdjustReferenceTrip(bool ignoreFirstDay)
+        {
+            if (ignoreFirstDay)
+            {
+                ReferenceTrip = AllTrips.FirstOrDefault(t => t.ServiceAsBits[1]) ?? AllTrips.First();
+            }
+            else
+            {
+                ReferenceTrip = AllTrips.First();
+            }
         }
                 
         public override string ToString()

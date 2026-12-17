@@ -16,11 +16,13 @@ namespace GtfsProcessor
     {
         private TheAswDatabase db;
         private ICommonLogger log;
+        private bool ignoreFirstDay;
 
-        public RoutesTransformation(TheAswDatabase db, ICommonLogger log)
+        public RoutesTransformation(TheAswDatabase db, ICommonLogger log, bool ignoreFirstDay)
         {
             this.db = db;
             this.log = log;
+            this.ignoreFirstDay = ignoreFirstDay;
         }
 
         /// <summary>
@@ -36,14 +38,23 @@ namespace GtfsProcessor
                 bool firstVersion = true;
                 foreach (var routeVersion in routeAllVersions.AllVersions())
                 {
-                    if (!routeVersion.PublicTrips.Any())
+                    // spoje s prázdnou bitmapou jsou spoje prvního dne vyřazené kvůli ignoreFirstDay, do feedu nepůjdou
+                    if (!routeVersion.PublicTrips.Any(t => !t.ServiceAsBits.IsEmpty))
                     {
                         log.Log(LogMessageType.INFO_ROUTE_NO_TRIPS, $"TrafficTypeSetterOperation: Linka {routeVersion} v {routeVersion.ServiceAsBits} nemá žádné spoje, bude ignorována.");
                         continue;
                     }
 
-                    result.Add(routeVersion, TransformRoute(routeVersion, firstVersion));
-                    firstVersion = false;
+                    if (!ignoreFirstDay || routeVersion.ServiceAsBits.GetLastDayOfService() > 0)
+                    {
+                        result.Add(routeVersion, TransformRoute(routeVersion, firstVersion));
+                        firstVersion = false;
+                    }
+                    else
+                    {
+                        // linka jede jen první den a ten přeskakujeme => do feedu ji dáme, ale nebude považována za první verzi
+                        result.Add(routeVersion, TransformRoute(routeVersion, false));
+                    }
                 }
             }
 

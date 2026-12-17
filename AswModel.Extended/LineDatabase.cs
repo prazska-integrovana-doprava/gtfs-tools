@@ -8,6 +8,11 @@ namespace AswModel.Extended
     /// </summary>
     public class LineDatabase : BaseCollectionOfVersionedItems<int, Route>
     {
+        public LineDatabase(bool preferSecondDay)
+            : base(preferSecondDay)
+        {
+        }
+
         /// <summary>
         /// Vrátí od každé linky první verzi, která má nějaké spoje
         /// </summary>

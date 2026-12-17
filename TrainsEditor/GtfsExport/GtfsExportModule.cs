@@ -347,7 +347,8 @@ namespace TrainsEditor.GtfsExport
             else
             {
                 // snaží se najít co nejdelší vlak; pokud má daného reprezentanta, hledá podle čísla a bere nejdelší variantu, jinak hledá nejdelší vlak v celém směru linky
-                var givenRepresentatives = RepresentativeTrips.Where(t => t.LineName == tripsOfDirection.First().Route.ShortName).Select(r => r.TrainNumber);
+                var givenRepresentatives = (RepresentativeTrips ?? Enumerable.Empty<TripDirectionSpec>())
+                    .Where(t => t.LineName == tripsOfDirection.First().Route.ShortName).Select(r => r.TrainNumber);
                 var representativeInDirection = tripsOfDirection.Where(t => givenRepresentatives.Contains(t.TrainNumber));
                 if (!representativeInDirection.Any())
                 {

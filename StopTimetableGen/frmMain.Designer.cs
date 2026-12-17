@@ -62,7 +62,7 @@
             this.cbRoute.AutoCompleteSource = System.Windows.Forms.AutoCompleteSource.ListItems;
             this.cbRoute.FormattingEnabled = true;
             this.cbRoute.Location = new System.Drawing.Point(136, 15);
-            this.cbRoute.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cbRoute.Margin = new System.Windows.Forms.Padding(4);
             this.cbRoute.Name = "cbRoute";
             this.cbRoute.Size = new System.Drawing.Size(508, 24);
             this.cbRoute.TabIndex = 0;
@@ -80,20 +80,20 @@
             // dtStartDate
             // 
             this.dtStartDate.Location = new System.Drawing.Point(136, 49);
-            this.dtStartDate.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dtStartDate.Margin = new System.Windows.Forms.Padding(4);
             this.dtStartDate.Name = "dtStartDate";
             this.dtStartDate.Size = new System.Drawing.Size(265, 22);
             this.dtStartDate.TabIndex = 2;
-            this.dtStartDate.Value = new System.DateTime(2026, 6, 14, 0, 0, 0, 0);
+            this.dtStartDate.Value = new System.DateTime(2026, 12, 13, 0, 0, 0, 0);
             // 
             // dtEndDate
             // 
             this.dtEndDate.Location = new System.Drawing.Point(136, 82);
-            this.dtEndDate.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.dtEndDate.Margin = new System.Windows.Forms.Padding(4);
             this.dtEndDate.Name = "dtEndDate";
             this.dtEndDate.Size = new System.Drawing.Size(265, 22);
             this.dtEndDate.TabIndex = 3;
-            this.dtEndDate.Value = new System.DateTime(2026, 12, 11, 0, 0, 0, 0);
+            this.dtEndDate.Value = new System.DateTime(2027, 12, 10, 0, 0, 0, 0);
             // 
             // label2
             // 
@@ -118,7 +118,7 @@
             // btnGo
             // 
             this.btnGo.Location = new System.Drawing.Point(16, 444);
-            this.btnGo.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btnGo.Margin = new System.Windows.Forms.Padding(4);
             this.btnGo.Name = "btnGo";
             this.btnGo.Size = new System.Drawing.Size(629, 33);
             this.btnGo.TabIndex = 6;
@@ -129,7 +129,7 @@
             // pbStatus
             // 
             this.pbStatus.Location = new System.Drawing.Point(16, 516);
-            this.pbStatus.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.pbStatus.Margin = new System.Windows.Forms.Padding(4);
             this.pbStatus.MarqueeAnimationSpeed = 20;
             this.pbStatus.Name = "pbStatus";
             this.pbStatus.Size = new System.Drawing.Size(629, 30);
@@ -150,7 +150,7 @@
             // 
             this.chAllDays.AutoSize = true;
             this.chAllDays.Location = new System.Drawing.Point(16, 196);
-            this.chAllDays.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.chAllDays.Margin = new System.Windows.Forms.Padding(4);
             this.chAllDays.Name = "chAllDays";
             this.chAllDays.Size = new System.Drawing.Size(100, 20);
             this.chAllDays.TabIndex = 11;
@@ -161,7 +161,7 @@
             // 
             this.chWorkdays.AutoSize = true;
             this.chWorkdays.Location = new System.Drawing.Point(16, 225);
-            this.chWorkdays.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.chWorkdays.Margin = new System.Windows.Forms.Padding(4);
             this.chWorkdays.Name = "chWorkdays";
             this.chWorkdays.Size = new System.Drawing.Size(107, 20);
             this.chWorkdays.TabIndex = 12;
@@ -172,7 +172,7 @@
             // 
             this.chWeekends.AutoSize = true;
             this.chWeekends.Location = new System.Drawing.Point(233, 196);
-            this.chWeekends.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.chWeekends.Margin = new System.Windows.Forms.Padding(4);
             this.chWeekends.Name = "chWeekends";
             this.chWeekends.Size = new System.Drawing.Size(78, 20);
             this.chWeekends.TabIndex = 13;
@@ -183,7 +183,7 @@
             // 
             this.chSaturdays.AutoSize = true;
             this.chSaturdays.Location = new System.Drawing.Point(233, 225);
-            this.chSaturdays.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.chSaturdays.Margin = new System.Windows.Forms.Padding(4);
             this.chSaturdays.Name = "chSaturdays";
             this.chSaturdays.Size = new System.Drawing.Size(72, 20);
             this.chSaturdays.TabIndex = 14;
@@ -194,7 +194,7 @@
             // 
             this.chSundays.AutoSize = true;
             this.chSundays.Location = new System.Drawing.Point(432, 196);
-            this.chSundays.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.chSundays.Margin = new System.Windows.Forms.Padding(4);
             this.chSundays.Name = "chSundays";
             this.chSundays.Size = new System.Drawing.Size(74, 20);
             this.chSundays.TabIndex = 15;
@@ -206,7 +206,7 @@
             this.cbTemplate.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cbTemplate.FormattingEnabled = true;
             this.cbTemplate.Location = new System.Drawing.Point(136, 114);
-            this.cbTemplate.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cbTemplate.Margin = new System.Windows.Forms.Padding(4);
             this.cbTemplate.Name = "cbTemplate";
             this.cbTemplate.Size = new System.Drawing.Size(384, 24);
             this.cbTemplate.TabIndex = 16;
@@ -237,7 +237,7 @@
             this.cbIgnoredStop.AutoCompleteSource = System.Windows.Forms.AutoCompleteSource.ListItems;
             this.cbIgnoredStop.FormattingEnabled = true;
             this.cbIgnoredStop.Location = new System.Drawing.Point(155, 267);
-            this.cbIgnoredStop.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.cbIgnoredStop.Margin = new System.Windows.Forms.Padding(4);
             this.cbIgnoredStop.Name = "cbIgnoredStop";
             this.cbIgnoredStop.Size = new System.Drawing.Size(365, 24);
             this.cbIgnoredStop.TabIndex = 20;
@@ -245,7 +245,7 @@
             // btnAddIgnoredStop
             // 
             this.btnAddIgnoredStop.Location = new System.Drawing.Point(529, 265);
-            this.btnAddIgnoredStop.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btnAddIgnoredStop.Margin = new System.Windows.Forms.Padding(4);
             this.btnAddIgnoredStop.Name = "btnAddIgnoredStop";
             this.btnAddIgnoredStop.Size = new System.Drawing.Size(116, 28);
             this.btnAddIgnoredStop.TabIndex = 21;
@@ -258,7 +258,7 @@
             this.lbIgnoredStops.FormattingEnabled = true;
             this.lbIgnoredStops.ItemHeight = 16;
             this.lbIgnoredStops.Location = new System.Drawing.Point(16, 300);
-            this.lbIgnoredStops.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.lbIgnoredStops.Margin = new System.Windows.Forms.Padding(4);
             this.lbIgnoredStops.Name = "lbIgnoredStops";
             this.lbIgnoredStops.Size = new System.Drawing.Size(628, 100);
             this.lbIgnoredStops.TabIndex = 22;
@@ -267,7 +267,7 @@
             // txtOutputFolder
             // 
             this.txtOutputFolder.Location = new System.Drawing.Point(136, 148);
-            this.txtOutputFolder.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.txtOutputFolder.Margin = new System.Windows.Forms.Padding(4);
             this.txtOutputFolder.Name = "txtOutputFolder";
             this.txtOutputFolder.ReadOnly = true;
             this.txtOutputFolder.Size = new System.Drawing.Size(465, 22);
@@ -286,7 +286,7 @@
             // btnOutputFolderSelect
             // 
             this.btnOutputFolderSelect.Location = new System.Drawing.Point(611, 145);
-            this.btnOutputFolderSelect.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.btnOutputFolderSelect.Margin = new System.Windows.Forms.Padding(4);
             this.btnOutputFolderSelect.Name = "btnOutputFolderSelect";
             this.btnOutputFolderSelect.Size = new System.Drawing.Size(35, 28);
             this.btnOutputFolderSelect.TabIndex = 25;
@@ -299,7 +299,7 @@
             this.chBenevolentDays.AutoSize = true;
             this.chBenevolentDays.CheckAlign = System.Drawing.ContentAlignment.MiddleRight;
             this.chBenevolentDays.Location = new System.Drawing.Point(404, 224);
-            this.chBenevolentDays.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.chBenevolentDays.Margin = new System.Windows.Forms.Padding(4);
             this.chBenevolentDays.Name = "chBenevolentDays";
             this.chBenevolentDays.Size = new System.Drawing.Size(221, 20);
             this.chBenevolentDays.TabIndex = 26;
@@ -310,7 +310,7 @@
             // 
             this.chcIgnoreLowFloor.AutoSize = true;
             this.chcIgnoreLowFloor.Location = new System.Drawing.Point(16, 409);
-            this.chcIgnoreLowFloor.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.chcIgnoreLowFloor.Margin = new System.Windows.Forms.Padding(4);
             this.chcIgnoreLowFloor.Name = "chcIgnoreLowFloor";
             this.chcIgnoreLowFloor.Size = new System.Drawing.Size(185, 20);
             this.chcIgnoreLowFloor.TabIndex = 27;
@@ -349,7 +349,7 @@
             this.Controls.Add(this.label1);
             this.Controls.Add(this.cbRoute);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
-            this.Margin = new System.Windows.Forms.Padding(4, 4, 4, 4);
+            this.Margin = new System.Windows.Forms.Padding(4);
             this.MaximizeBox = false;
             this.Name = "frmMain";
             this.Text = "Generování ZJŘ";

@@ -54,7 +54,7 @@ namespace JdfToGtfsProcessor.Stops
         [XmlAttribute("lng")]
         public double GpsLongitude { get; set; }
 
-        [XmlAttribute("r")]
-        public int Radius { get; set; }
+        //[XmlAttribute("r")]
+        //public int Radius { get; set; }
     }
 }

@@ -10,6 +10,11 @@ namespace AswModel.Extended
     /// </summary>
     public class StopDatabase : BaseCollectionOfVersionedItems<int, Stop>
     {
+        public StopDatabase(bool preferSecondDay) 
+            : base(preferSecondDay)
+        {
+        }
+
         /// <summary>
         /// Transformuje ID zastávky do typu, který je používaný jako klíč v kolekci
         /// </summary>

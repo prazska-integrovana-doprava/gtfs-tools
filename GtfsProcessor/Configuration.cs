@@ -50,6 +50,11 @@ namespace GtfsProcessor
         public string MetroNetworkFile { get; private set; }
 
         /// <summary>
+        /// XML soubor s waypointy pro trasy metra
+        /// </summary>
+        public string MetroWaypointsFile { get; private set; }
+
+        /// <summary>
         /// CSV soubor s trasami tramvají
         /// </summary>
         public string TramNetworkFile { get; private set; }
@@ -73,6 +78,11 @@ namespace GtfsProcessor
         /// Složka, do které se ukládají (a zpětně načítají) data o spojích a zastávkách, aby měly stejná IDčka v navazujících feedech
         /// </summary>
         public string TripPersistentDbFolder { get; private set; }
+
+        /// <summary>
+        /// True, pokud první den feedu má být použit pouze pro načtení nočních spojů
+        /// </summary>
+        public bool IgnoreFirstDay { get; set; }
 
         /// <summary>
         /// Plná cesta do složky, kam mají být umístěny TXT soubory z GTFS
@@ -181,10 +191,12 @@ namespace GtfsProcessor
             FareRulesFileName = GetFullPath(inputFilesSection["FareRulesFileName"]);
             TrainGtfsFolder = GetFullPath(inputFilesSection["TrainGtfsFolder"]);
             MetroNetworkFile = GetFullPath(inputFilesSection["MetroNetworkFile"]);
+            MetroWaypointsFile = GetFullPath(inputFilesSection["MetroWaypointsFile"]);
             TramNetworkFile = GetFullPath(inputFilesSection["TramNetworkFile"]);
             TramWaypointsFile = GetFullPath(inputFilesSection["TramWaypointsFile"]);
             BusNetworkFile = GetFullPath(inputFilesSection["BusNetworkFile"]);
             BusWaypointsFile = GetFullPath(inputFilesSection["BusWaypointsFile"]);
+            IgnoreFirstDay = ParseBool(inputFilesSection["IgnoreFirstDay"], false);
 
             var outputFilesSection = iniData.Sections["OutputFiles"];
             GtfsOutputFolder = GetFullPath(outputFilesSection["GtfsOutputFolder"]);

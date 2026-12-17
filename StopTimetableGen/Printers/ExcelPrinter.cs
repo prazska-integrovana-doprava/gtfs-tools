@@ -67,8 +67,10 @@ namespace StopTimetableGen.Printers
         {
             Templates = new ExcelTemplate[]
             {
-                new A5ExcelTemplate(templatesFolder),
-                new A5_2ColExcelTemplate(templatesFolder),
+                new A5ExcelTemplate(templatesFolder, "ZJR_A5_vzor.xlsm"),
+                new A5ExcelTemplate(templatesFolder, "ZJR_A5_bezS_vzor.xlsm", true),
+                new A5_2ColExcelTemplate(templatesFolder, "ZJR_A5_2sloupce_vzor.xlsm"),
+                new A5_2ColExcelTemplate(templatesFolder, "ZJR_A5_2sloupce_bezS_vzor.xlsm", true),
                 new A5_2Col11TimeslotsExcelTemplate(templatesFolder),
                 //new A5HighExcelTemplate(templatesFolder),
                 new A4ExcelTemplate(templatesFolder),
@@ -126,7 +128,7 @@ namespace StopTimetableGen.Printers
         {
             var allTripsWheelchairAccessible = stopTimetable.AreAllTripsWheelchairAccessible();
             xlWorksheet.Name = new string($"{stopTimetable.Stop.AswNodeId}_{stopTimetable.Stop.AswStopId}-{stopTimetable.Direction}-{stopTimetable.SrcStopName}".Take(31).ToArray());
-            var lineNumberCell = xlWorksheet.GetCells(ExcelTemplate.LineNumberCell);
+            var lineNumberCell = xlWorksheet.GetCells(template.LineNumberCell);
             if (!allTripsWheelchairAccessible || ignoreWheelchairAccessibleAttribute)
             {
                 lineNumberCell.Value = stopTimetable.OwnerLine.LineNumber;

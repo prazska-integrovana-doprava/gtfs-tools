@@ -2,6 +2,8 @@
 {
     internal enum FeedPublisher
     {
-        KODIS
+        KODIS,
+        POVED,
+        JIKORD
     }
 }

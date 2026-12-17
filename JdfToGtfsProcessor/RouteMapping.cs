@@ -28,7 +28,7 @@ namespace JdfToGtfsProcessor
             reverseMappingFromGtfsToJdf = new Dictionary<GtfsModel.Extended.Route, Route>();
         }
 
-        public void TransformJdfRoutesToGtfs(IEnumerable<Route> jdfRoutes, Dictionary<int, List<RouteExt>> jdfRoutesExtendedData, GtfsModel.GtfsAgency gtfsAgency, Dictionary<string, Agency> jdfAgencies, List<AlternativeAgency> alternativeAgencies, ISimpleLogger routeLog) 
+        public void TransformJdfRoutesToGtfs(IEnumerable<Route> jdfRoutes, Dictionary<int, List<RouteExt>> jdfRoutesExtendedData, GtfsModel.GtfsAgency gtfsAgency, Dictionary<string, Agency> jdfAgencies, List<AlternativeAgency> alternativeAgencies, FeedPublisher feedPublisher, ISimpleLogger routeLog) 
         {
             // tohle je tu jen pro kontrolu, že každá linka je v souboru jen jednou
             jdfRoutes.ToDictionary(r => r.RouteId);
@@ -83,8 +83,8 @@ namespace JdfToGtfsProcessor
                         IsRegional = route.RouteType != RouteTypes.Urban,
                     };
 
-                    gtfsRoute.Color = GetRouteColorOdis(gtfsRoute);
-                    gtfsRoute.TextColor = GetTextColorOdis(gtfsRoute);
+                    gtfsRoute.Color = GetRouteColor(gtfsRoute, feedPublisher);
+                    gtfsRoute.TextColor = GetTextColor(gtfsRoute, feedPublisher);
 
                     GtfsRoutes.Add(gtfsRouteId, gtfsRoute);
                     reverseMappingFromGtfsToJdf.Add(gtfsRoute, route);
@@ -137,25 +137,36 @@ namespace JdfToGtfsProcessor
             }
         }
 
-        private static Color GetRouteColorOdis(GtfsModel.Extended.Route route)
+        private static Color GetRouteColor(GtfsModel.Extended.Route route, FeedPublisher feedPublisher)
         {
-            switch (route.Type)
+            if (feedPublisher == FeedPublisher.KODIS)
             {
-                case GtfsModel.Enumerations.TrafficType.Bus:
-                    if (route.IsRegional) return ColorTranslator.FromHtml("#AE4A84"); // linkám nastavujeme IsRegional vždy
-                    else return ColorTranslator.FromHtml("#0078BF");
-                case GtfsModel.Enumerations.TrafficType.Tram:
-                    return ColorTranslator.FromHtml("#E31E24");
-                case GtfsModel.Enumerations.TrafficType.Trolleybus:
-                    return ColorTranslator.FromHtml("#009846");
-                case GtfsModel.Enumerations.TrafficType.Ferry:
-                    return ColorTranslator.FromHtml("#FEA13B");
-                default:
-                    return Color.DarkGray;
+                switch (route.Type)
+                {
+                    case GtfsModel.Enumerations.TrafficType.Bus:
+                        if (route.IsRegional) return ColorTranslator.FromHtml("#AE4A84"); // linkám nastavujeme IsRegional vždy
+                        else return ColorTranslator.FromHtml("#0078BF");
+                    case GtfsModel.Enumerations.TrafficType.Tram:
+                        return ColorTranslator.FromHtml("#E31E24");
+                    case GtfsModel.Enumerations.TrafficType.Trolleybus:
+                        return ColorTranslator.FromHtml("#009846");
+                    case GtfsModel.Enumerations.TrafficType.Ferry:
+                        return ColorTranslator.FromHtml("#FEA13B");
+                    default:
+                        return Color.DarkGray;
+                }
+            }
+            else if (feedPublisher == FeedPublisher.POVED)
+            {
+                return ColorTranslator.FromHtml("#008837");
+            }
+            else
+            {
+                return Color.DarkGray;
             }
         }
 
-        private static Color GetTextColorOdis(GtfsModel.Extended.Route route)
+        private static Color GetTextColor(GtfsModel.Extended.Route route, FeedPublisher feedPublisher)
         {
             return Color.White;
         }

@@ -4,6 +4,7 @@ using AswModel.Extended;
 using GtfsProcessor.Logging;
 using System;
 using GtfsProcessor.DataClasses;
+using CommonLibrary;
 
 namespace GtfsProcessor
 {
@@ -125,21 +126,58 @@ namespace GtfsProcessor
 
         private IEnumerable<Route> allRouteVersions;
         private IMergedTripsLogger mergeLog = Loggers.MergedTripsLoggerInstance;
+        private bool ignoreFirstDay;
 
-        public TripMergeOperation(IEnumerable<Route> allRouteVersions)
+        public TripMergeOperation(IEnumerable<Route> allRouteVersions, bool ignoreFirstDay)
         {
             this.allRouteVersions = allRouteVersions;
+            this.ignoreFirstDay = ignoreFirstDay;
         }
 
         /// <summary>
         /// Porovná spoje v rámci linek a vrátí je sloučené po skupinách <see cref="MergedTripGroup"/>.
         /// </summary>
         /// <returns></returns>
+        /// <summary>
+        /// Pro režim ignorování prvního dne: odebere všem spojům první den z bitmapy, s výjimkou oběhů, které dojíždí po 2:00 (kvůli nim
+        /// první den vůbec načítáme). Spoje, které jedou jen první den, tak budou mít prázdnou bitmapu.
+        ///
+        /// Musí proběhnout před sestavením zastávek a linek, aby se do feedu nedostaly verze zastávek/linek, které využívají jen
+        /// spoje z prvního dne, jež do feedu nakonec nepůjdou.
+        /// </summary>
+        /// <param name="allRouteVersions">Všechny verze všech linek</param>
+        public static void RemoveFirstDayExceptNightTrips(IEnumerable<Route> allRouteVersions)
+        {
+            foreach (var route in allRouteVersions)
+            {
+                foreach (var trip in route.GetAllPublicTripsFirstInBlock())
+                {
+                    if (trip.LastPublicTripInBlock.StopTimesPublicPart.Last().ArrivalTime < new Time(26, 0, 0))
+                    {
+                        var t = trip;
+                        while (t != null)
+                        {
+                            t.ServiceAsBits[0] = false;
+                            t = t.NextTripInBlock;
+                        }
+                    }
+                }
+            }
+        }
+
         public IEnumerable<MergedTripGroup> Perform()
         {
             foreach (var route in allRouteVersions)
             {
-                var mergedTrips = MergeTrips(route.GetAllPublicTripsFirstInBlock().ToList());
+                var trips = route.GetAllPublicTripsFirstInBlock().ToList();
+                if (ignoreFirstDay)
+                {
+                    // spojům, které první den nejedou jako noční, už první den odebrala metoda RemoveFirstDayExceptNightTrips,
+                    // spoje jedoucí jen první den tedy mají prázdnou bitmapu a zahodíme je
+                    trips.RemoveAll(t => t.ServiceAsBits.IsEmpty);
+                }
+
+                var mergedTrips = MergeTrips(trips);
                 foreach (var trip in mergedTrips)
                 {
                     // merge funguje nad prvními spoji v blocku a také vrací jen první spoje v blocku (merguje celý blok), musíme vrátit i ty následné
@@ -190,6 +228,7 @@ namespace GtfsProcessor
                     }
                 }
 
+                mergedTrip.AdjustReferenceTrip(ignoreFirstDay);
                 yield return mergedTrip;
             }
         }

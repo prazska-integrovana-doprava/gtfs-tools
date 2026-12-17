@@ -5,6 +5,8 @@
     /// </summary>
     public class ShapeFragmentCollection : BaseCollectionOfVersionedItems<ShapeFragmentDescriptor, ShapeFragment>
     {
-
+        public ShapeFragmentCollection(bool preferSecondDay) : base(preferSecondDay)
+        {
+        }
     }
 }

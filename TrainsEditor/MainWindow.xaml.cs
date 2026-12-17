@@ -84,7 +84,7 @@ namespace TrainsEditor
             InitializeComponent();
 
             startYear = DateTime.Now.Year;
-            if (DateTime.Now.Month == 12 && DateTime.Now.Day >= 18) startYear++;
+            if (DateTime.Now.Month == 12 && DateTime.Now.Day >= 12) startYear++;
             endYear = DateTime.Now.Year;
             if (DateTime.Now.Month >= 11) endYear++;
             holidaysCalendar = new PublicHolidaysCalendar(startYear, endYear);
@@ -92,7 +92,7 @@ namespace TrainsEditor
             Loggers.InitAswDataLoggers(Settings.Default.LogFolder);
             if (!string.IsNullOrEmpty(Settings.Default.StopsAndLinesFileNameAsw))
             {
-                AswXmlData = TheAswDatabase.Construct(false, Settings.Default.StopsAndLinesFileNameAsw);
+                AswXmlData = TheAswDatabase.Construct(false, false, Settings.Default.StopsAndLinesFileNameAsw);
                 StationDatabase = StationDatabase.CreateStationDb(AswXmlData.Stops, Settings.Default.SR70Stops);
                 RouteDatabase = RouteDatabase.CreateRouteDb(AswXmlData.Lines);
                 currentIntegratedSystem = IntegratedSystemsEnum.PID;

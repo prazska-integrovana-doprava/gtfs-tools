@@ -12,9 +12,12 @@ namespace AswModel.Extended
     {
         protected Dictionary<TKey, VersionedItemByBitmap<TValue>> items;
 
-        public BaseCollectionOfVersionedItems()
+        protected bool preferSecondDay = false;
+
+        public BaseCollectionOfVersionedItems(bool preferSecondDay)
         {
             items = new Dictionary<TKey, VersionedItemByBitmap<TValue>>();
+            this.preferSecondDay = preferSecondDay;
         }
 
         /// <summary>
@@ -25,7 +28,7 @@ namespace AswModel.Extended
         /// <returns>True, pokud se podařilo verzi vytvořit a objekt přidat, jinak false</returns>
         public bool AddFirstVersion(TKey key, TValue item)
         {
-            var itemVersioned = VersionedItemByBitmap<TValue>.Construct(item);
+            var itemVersioned = VersionedItemByBitmap<TValue>.Construct(item, preferSecondDay);
             if (itemVersioned != null)
             {
                 items.Add(key, itemVersioned);

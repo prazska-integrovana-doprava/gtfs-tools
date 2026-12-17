@@ -81,7 +81,20 @@ namespace JdfToGtfsProcessor
             }
 
             var jdfFeedProcessor = new JdfFeedProcessor(stopDatabase);
-            jdfFeedProcessor.InitFeed(FeedPublisher.KODIS);
+            var feedPublisherOptions = string.Join(", ", Enum.GetNames<FeedPublisher>());
+            if (settings.FeedPublisher == null)
+            {
+                Console.WriteLine($"Není zadán název publikujícího subjektu. V appsettings.json musí být v položce \"FeedPublisher\" zadána jedna z možností: {feedPublisherOptions}.");
+                return;
+            }
+            
+            if (!Enum.TryParse<FeedPublisher>(settings.FeedPublisher, true, out var feedPublisher))
+            {
+                Console.WriteLine($"Neznámá hodnota v nastavení \"FeedPublisher\". Musí být zadána jedna z možností: {feedPublisherOptions}.");
+                return;
+            }
+
+            jdfFeedProcessor.InitFeed(feedPublisher);
 
             foreach (var jdfFeedEntry in jdfFeeds)
             {
