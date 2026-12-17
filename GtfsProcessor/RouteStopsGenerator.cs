@@ -27,7 +27,6 @@ namespace GtfsProcessor
 
         private IEnumerable<RouteStop> GenerateStopListForRouteDirection(Route route, Direction direction)
         {
-            // TODO
             // vytvořit seznam zastávek pro linku (v daném směru) agregací z tras spojů
             //  - seznam spojů v daném směru vyjma výjimečných => route.Trips.Where(t => t.DirectionId == direction && !t.IsExceptional)
             //  - veřejné zastávky každého tripu => trip.StopTimes.Where(st => st.IsPublic)
@@ -45,14 +44,24 @@ namespace GtfsProcessor
             // výsledek je podobný linkovým JŘ z CIS, občas lepší, občas horší. pro pobavení viz linku 823460 nebo MHD Bílina.
 
             LevenshteinRouteMultiplexer muxer = new LevenshteinRouteMultiplexer();
+            List<List<StopTime>> stopTimeSequences = new List<List<StopTime>>();
+            HashSet<Stop> allKnownStops = new HashSet<Stop>();
 
             foreach (Trip trip in route.Trips)
             {
                 if (trip.DirectionId == direction && !trip.IsExceptional)
                 {
-                    muxer.RegisterRoute(trip.PublicStopTimes.Select(st => st.Stop).ToList());
+                    List<StopTime> publicStopTimes = trip.PublicStopTimes.ToList();
+                    List<Stop> publicStopsOrder = publicStopTimes.Select(st => st.Stop).ToList();
+                    stopTimeSequences.Add(publicStopTimes);
+                    muxer.RegisterRoute(publicStopsOrder);
+                    allKnownStops.UnionWith(publicStopsOrder);
                 }
             }
+
+            SequencedStopDistanceTable stopDistTable = new SequencedStopDistanceTable(allKnownStops, stopTimeSequences);
+
+            muxer.SetStopDistanceFunction(new CompositeStopDistanceFunction(stopDistTable, new HaversineStopDistanceFunction()));
 
             return muxer.Multiplex().Select((st, i) => new RouteStop()
             {
@@ -72,6 +81,7 @@ namespace GtfsProcessor
         private List<Stop> Mux = new List<Stop>();
         private List<List<Stop>> RoutesForMuxing = new List<List<Stop>>();
         private List<int[]> RoutesToMuxMapping = new List<int[]>();
+        private IStopDistanceFunction StopDistanceFunction = new HaversineStopDistanceFunction();
 
         /// <summary>
         /// Zaregistruje trasu pro multiplexaci. Po registraci a multiplexaci
@@ -81,6 +91,16 @@ namespace GtfsProcessor
         public void RegisterRoute(List<Stop> route)
         {
             PossibleRoutes.Add(route);
+        }
+
+        /// <summary>
+        /// Změní funkci používanou pro výpočet vzdálenosti dvou zastávek.
+        /// Výchozí je délka cesty vzdušnou čarou.
+        /// </summary>
+        /// <param name="stopDistanceFunction"></param>
+        public void SetStopDistanceFunction(IStopDistanceFunction stopDistanceFunction)
+        {
+            this.StopDistanceFunction = stopDistanceFunction;
         }
 
         /// <summary>
@@ -298,12 +318,9 @@ namespace GtfsProcessor
                     continue;
                 }
 
-                double dist = MapFunctions.DistanceMetersExact(
-                    relativeTo.Position.GpsLatitude, relativeTo.Position.GpsLongitude,
-                    other.Position.GpsLatitude, other.Position.GpsLongitude
-                );
+                double dist = StopDistanceFunction.Distance(relativeTo, other);
 
-                if (dist < bestDistance)
+                if (!double.IsNaN(dist) && dist < bestDistance)
                 {
                     bestDistance = dist;
                     bestIndex = i;
@@ -350,6 +367,124 @@ namespace GtfsProcessor
                 return maxPredecessor + 1;
             }
             return -1;
+        }
+    }
+
+    /// <summary>
+    /// Rozhraní funkce pro zjištění vzdálenosti dvou zastávek.
+    /// Mělo by se jednat o metriku, ale není to nutné.
+    /// </summary>
+    interface IStopDistanceFunction
+    {
+        /// <summary>
+        /// Vrátí vzdálenost daných zastávek v metrech.
+        /// </summary>
+        /// <param name="a">Zastávka z</param>
+        /// <param name="b">Zastávka do</param>
+        /// <returns>Vzdálenost nebo double.NaN, nelze-li ji zjistit.</returns>
+        double Distance(Stop a, Stop b);
+    };
+
+    /// <summary>
+    /// Implementace funkce pro vzdálenost dvou zastávek výpočtem "vzdušnou čarou".
+    /// Viz https://en.wikipedia.org/wiki/Haversine_formula
+    /// </summary>
+    class HaversineStopDistanceFunction : IStopDistanceFunction
+    {
+        public double Distance(Stop a, Stop b)
+        {
+            if (a.Position == null || b.Position == null)
+            {
+                return double.NaN;
+            }
+            return MapFunctions.DistanceMetersExact(
+                a.Position.GpsLatitude, a.Position.GpsLongitude,
+                b.Position.GpsLatitude, b.Position.GpsLongitude
+            );
+        }
+    }
+
+    /// <summary>
+    /// Návrhový vzor Composite pro vzdálenostní funkce zastávek.
+    /// Vyzkouší více zadaných možností a vrátí první, která vrátí platnou hodnotu.
+    /// </summary>
+    class CompositeStopDistanceFunction : IStopDistanceFunction
+    {
+        private List<IStopDistanceFunction> ChildFunctions;
+
+        /// <summary>
+        /// Konstruktor.
+        /// </summary>
+        /// <param name="childFunctions">Podřazené vzdálenostní funkce v pořadí, ve kterém mají být vyzkoušeny.</param>
+        public CompositeStopDistanceFunction(params IStopDistanceFunction[] childFunctions)
+        {
+            this.ChildFunctions = new List<IStopDistanceFunction>(childFunctions);
+        }
+
+        public double Distance(Stop a, Stop b)
+        {
+            foreach (var f in ChildFunctions)
+            {
+                double dist = f.Distance(a, b);
+                if (!double.IsNaN(dist))
+                {
+                    return dist;
+                }
+            }
+            return double.NaN;
+        }
+    }
+
+    /// <summary>
+    /// Funkce pro určování vzdáleností zastávek založená na sadě posloupností zastávek s definovanými kilometrážemi.
+    /// Vrací platnou hodnotu pouze pro páry zastávek, mezi nimiž existuje přímá hrana v některé ze zadaných posloupností.
+    /// </summary>
+    class SequencedStopDistanceTable : IStopDistanceFunction
+    {
+        private Dictionary<Stop, int> StopToTableIndex = new Dictionary<Stop, int>();
+        private double[,] DistanceTable;
+
+        /// <summary>
+        /// Konstruktor.
+        /// </summary>
+        /// <param name="stops">Množina zastávek, pro které se má vytvořit tabulka vzdáleností.</param>
+        /// <param name="stopTimeSequences">Seznam posloupností zastávek, z nichž se mají přečíst kilometráže.</param>
+        public SequencedStopDistanceTable(IEnumerable<Stop> stops, List<List<StopTime>> stopTimeSequences)
+        {
+            List<Stop> stopsList = new List<Stop>(stops);
+            for (int i = 0; i < stopsList.Count; i++)
+            {
+                StopToTableIndex[stopsList[i]] = i;
+            }
+            DistanceTable = new double[stopsList.Count, stopsList.Count];
+            foreach (List<StopTime> stopTimeSequence in stopTimeSequences)
+            {
+                for (int i = 1; i < stopTimeSequence.Count; i++)
+                {
+                    StopTime prev = stopTimeSequence[i - 1];
+                    StopTime cur = stopTimeSequence[i];
+                    if (StopToTableIndex.TryGetValue(prev.Stop, out int prevIdx) && StopToTableIndex.TryGetValue(cur.Stop, out int curIdx))
+                    {
+                        if (prev.ShapeDistanceTraveledMeters.HasValue && cur.ShapeDistanceTraveledMeters.HasValue)
+                        {
+                            double dist = cur.ShapeDistanceTraveledMeters.Value - prev.ShapeDistanceTraveledMeters.Value;
+                            if (dist >= 0)
+                            {
+                                DistanceTable[prevIdx, curIdx] = dist;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        public double Distance(Stop a, Stop b)
+        {
+            if (StopToTableIndex.TryGetValue(a, out int aIdx) && StopToTableIndex.TryGetValue(b, out int bIdx))
+            {
+                return DistanceTable[aIdx, bIdx];
+            }
+            return double.NaN;
         }
     }
 }
